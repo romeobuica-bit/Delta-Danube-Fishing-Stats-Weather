@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DANUBE FISHING</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #06090f; --bg-card: #121d2f; --bg-dark: #0a111c;
+            --accent: #00f2ff; --success: #3fb950; --danger: #ff7b72;
+            --warning: #f1e05a; --text-dim: #8b949e; --border: #2c3e50;
+        }
+
+        body { background-color: var(--bg-main); color: #e0e0e0; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 10px; }
+        .grid-container { display: grid; grid-template-columns: 1fr 420px; gap: 15px; max-width: 1600px; margin: auto; }
+
+        .solunar-calendar { margin-top: 15px; background: var(--bg-card); border: 2px solid var(--border); border-radius: 12px; padding: 15px; }
+        .solunar-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+        .sol-day { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+        .sol-date { font-size: 10px; color: var(--text-dim); margin-bottom: 5px; }
+        .sol-icon { font-size: 18px; margin: 5px 0; }
+        .sol-activity { font-size: 11px; font-weight: bold; }
+        .act-high { color: var(--success); }
+        .act-med { color: var(--warning); }
+        .act-low { color: var(--text-dim); }
+
+        .solunar-box { margin-top: 15px; background: var(--bg-card); border: 2px solid var(--border); border-radius: 12px; padding: 15px; }
+        .solunar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 10px; }
+        .solunar-period { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; border-left: 3px solid var(--warning); }
+        .solunar-period h4 { margin: 0 0 5px 0; font-size: 12px; color: var(--accent); text-transform: uppercase; }
+        .solunar-time { font-size: 16px; font-weight: bold; color: #fff; }
+        .rating-stars { color: var(--warning); letter-spacing: 2px; }
+
+        .fishing-indicators { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 15px; }
+        .indicator-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+        .ind-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; font-weight: bold; margin-bottom: 5px; }
+        .ind-val { font-size: 18px; font-weight: 900; color: var(--warning); }
+        .ind-sub { font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 3px; }
+
+        .map-box { height: 400px; background: #000; border-radius: 12px; border: 2px solid var(--border); margin-bottom: 15px; overflow: hidden; position: relative; }
+        .chart-box { background: var(--bg-card); padding: 15px; border-radius: 12px; border: 2px solid var(--border); margin-bottom: 15px; height: 350px; position: relative; }
+        .header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; background: var(--bg-card); padding: 15px; border-radius: 12px; border-bottom: 3px solid var(--accent); }
+
+        .btn-group { display: flex; justify-content: center; gap: 12px; margin-bottom: 15px; flex-wrap: wrap; }
+        .btn { padding: 10px 18px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; color: #fff; font-weight: 800; font-size: 11px; text-transform: uppercase; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+        .btn:disabled { opacity: 0.6; cursor: wait; }
+        .btn-afdj { background: #0055ff; border-bottom: 3px solid #0033aa; }
+        .btn-meteo { background: #ff8c00; border-bottom: 3px solid #cc7000; }
+        .btn-export { background: #6e7681; border-bottom: 3px solid #484f58; }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; display: inline-block; }
+        .dot-online { background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
+        .dot-offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+        .dot-trying { background: var(--warning); box-shadow: 0 0 8px var(--warning); animation: pulse 0.6s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .sidebar-panel { display: flex; flex-direction: column; gap: 15px; }
+        .card-sub { background: var(--bg-card); padding: 15px; border-radius: 12px; border: 2px solid var(--border); }
+        .alert-label { font-size: 11px; font-weight: bold; text-transform: uppercase; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 11px; background: var(--bg-dark); border-radius: 8px; overflow: hidden; }
+        th { background: rgba(0,0,0,0.4); color: var(--accent); padding: 8px; text-align: left; text-transform: uppercase; font-size: 9px; }
+        td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+        td[contenteditable="true"]:hover { background: rgba(0,242,255,0.1); cursor: pointer; }
+        td[contenteditable="true"]:focus { background: rgba(0,242,255,0.2); outline: 1px solid var(--accent); }
+
+        #digitalClock { font-family: monospace; font-size: 18px; color: var(--accent); font-weight: bold; background: #000; padding: 5px 10px; border-radius: 4px; border: 1px solid var(--border); }
+
+        .legend-box { font-size: 11px; line-height: 1.6; }
+        .legend-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .legend-tag { font-weight: bold; text-transform: uppercase; width: 80px; display: inline-block; }
+        .legend-val { color: #8b949e; }
+
+        .panta-footer { margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .panta-card { background: rgba(0,242,255,0.05); border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+        .panta-title { color: var(--accent); font-weight: 800; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+        .panta-desc { font-size: 11px; line-height: 1.4; color: #ccc; }
+        .panta-desc b { color: var(--warning); }
+
+        .wx-day { background: rgba(0,0,0,0.3); padding: 6px 4px; text-align: center; border-radius: 6px; }
+        .wx-name { font-size: 9px; color: var(--text-dim); text-transform: uppercase; font-weight: bold; }
+        .wx-icon { font-size: 20px; margin: 2px 0; }
+        .wx-temp { font-size: 12px; font-weight: bold; color: #fff; }
+        .wx-min { color: var(--text-dim); font-weight: normal; }
+        .wx-wind { font-size: 10px; font-weight: bold; margin-top: 2px; }
+        .wx-rain { font-size: 9px; color: #6cb6ff; margin-top: 2px; }
+        .wx-now { grid-column: 1 / -1; font-size: 11px; text-align: center; color: #ccc; padding: 4px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+        .wx-now b { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="btn-group">
+        <button class="btn" style="background:#2ea44f; border-bottom:3px solid #238636;" onclick="exportToCSV()">📊 EXPORT CSV DATE</button>
+        <button id="btnAfdj" class="btn btn-afdj" onclick="refreshCote()">
+            <span id="syncStatus" class="status-dot"></span> 🌊 Sincronizare date AFDJ
+        </button>
+        <button class="btn" style="background:#8957e5; border-bottom:3px solid #6e40c9;" onclick="openPasteBox()">📋 LIPEȘTE DATE AFDJ</button>
+        <button id="btnMeteo" class="btn btn-meteo" onclick="syncMeteo()">🌤️ METEO & VÂNT DELTA</button>
+        <button class="btn btn-export" onclick="exportToImage()">📸 EXPORT RAPORT</button>
+        <div id="digitalClock">00:00:00</div>
+    </div>
+
+    <div id="pasteBox" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:5000; align-items:center; justify-content:center;">
+        <div style="background:var(--bg-card); border:2px solid var(--accent); border-radius:12px; padding:18px; width:min(640px, 92vw);">
+            <div style="font-weight:800; color:var(--accent); margin-bottom:8px;">📋 Lipește datele de pe AFDJ</div>
+            <ol style="font-size:12px; color:#ccc; margin:0 0 10px 18px; padding:0; line-height:1.6;">
+                <li><a href="https://www.afdj.ro/ro/cotele-dunarii" target="_blank" style="color:var(--warning);">Deschide pagina AFDJ – Cotele Dunării ↗</a></li>
+                <li>Apasă <b>Ctrl+A</b> apoi <b>Ctrl+C</b> (selectează și copiază tot)</li>
+                <li>Revino aici, click în căsuța de mai jos și apasă <b>Ctrl+V</b></li>
+            </ol>
+            <textarea id="pasteText" placeholder="Lipește aici conținutul paginii AFDJ..." style="width:100%; height:180px; box-sizing:border-box; background:var(--bg-dark); color:#e0e0e0; border:1px solid var(--border); border-radius:6px; padding:8px; font-size:11px;"></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+                <button class="btn btn-export" onclick="closePasteBox()">Anulează</button>
+                <button class="btn btn-afdj" onclick="applyPasted()">✔ Încarcă cotele</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="capture-area" style="padding: 20px; background-color: var(--bg-main); width: 1550px; margin: auto;">
+        <div class="header-flex">
+            <div>
+                <div style="font-size: 24px; font-weight: 800; color: var(--accent); letter-spacing: 1px;">DANUBE FISHING</div>
+                <div style="font-size: 10px; color: var(--text-dim);">Cote AFDJ: <span id="afdjUpdate">—</span> · Meteo: <span id="meteoUpdate">—</span></div>
+            </div>
+            <div style="font-size: 11px; color: var(--text-dim); font-weight: bold; display: flex; gap: 15px;">
+                <div>SISTEM: <span id="connText" style="color:#888">AȘTEPTARE</span></div>
+                <div style="color: var(--accent);">TEMP. APĂ TULCEA: <span id="headerWaterTemp">-- °C</span></div>
+            </div>
+            <div id="quickStats" style="display:flex; gap:15px; align-items:center;">
+                <div id="trendIndicator" style="font-size: 11px; padding: 5px 10px; border-radius: 4px; background: var(--bg-dark); border: 1px solid var(--border);">TENDINȚĂ: CALCULARE...</div>
+            </div>
+            <div id="propagationDetails" style="display:flex; gap:10px; font-size:10px; color:var(--text-dim);">
+                <div id="propOltenita" class="panta-card" style="padding:5px 10px; background:rgba(255,255,255,0.05);">Oltenița ➔ Tulcea: --</div>
+                <div id="propMahmudia" class="panta-card" style="padding:5px 10px; background:rgba(255,255,255,0.05);">Tulcea ➔ Mahmudia: --</div>
+            </div>
+        </div>
+
+        <div class="fishing-indicators">
+            <div class="indicator-card">
+                <div class="ind-label">Turbiditate Tulcea</div>
+                <div class="ind-val" style="color: #f1e05a;">PIȘCATĂ</div>
+                <div class="ind-sub">VIZ: 65 CM (manual)</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Panta Isac-Tul</div>
+                <div id="valPantaIsc" class="ind-val" style="color: #00f2ff;">-- cm</div>
+                <div class="ind-sub">ISC ➔ TLC</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Panta Tul-Mah</div>
+                <div id="valPantaTlc" class="ind-val" style="color: #00f2ff;">-- cm</div>
+                <div class="ind-sub">TLC ➔ MHD</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Activitate Pește</div>
+                <div id="valActivitate" class="ind-val" style="color: #fff;">--</div>
+                <div id="subActivitate" class="ind-sub" style="color: #00f2ff;">CALCULARE...</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Efect Vânt</div>
+                <div id="valWindEffect" class="ind-val" style="font-size: 14px; color: #fff;">ANALIZĂ...</div>
+                <div id="subWindEffect" class="ind-sub" style="color: #00f2ff;">VÂNT VS CURENT</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Presiune Atm.</div>
+                <div id="valPresiune" class="ind-val" style="color: #fff;">-- hPa</div>
+                <div id="statusPresiune" class="ind-sub" style="color: #00f2ff;">CALCULARE...</div>
+            </div>
+            <div class="indicator-card">
+                <div class="ind-label">Faza Lunii</div>
+                <div id="moonVal" class="ind-val" style="color: #f1e05a;">--% 🌑</div>
+                <div id="moonDesc" class="ind-sub" style="color: #00f2ff;">CALCULARE...</div>
+            </div>
+        </div>
+
+        <div class="grid-container">
+            <div class="main-charts">
+                <div class="map-box" id="mapSentinel">
+                    <iframe id="windyFrame" width="100%" height="100%"
+                        src="https://embed.windy.com/embed2.html?lat=45.151&lon=28.850&detailLat=45.151&detailLon=28.850&width=650&height=450&zoom=9&level=surface&overlay=radar&product=radar&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1"
+                        frameborder="0"></iframe>
+                    <div style="position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; z-index: 1000;">
+                        <button onclick="changeLayer('radar')" style="background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid var(--accent); cursor:pointer; font-size:10px; padding:3px 8px; border-radius:4px;">RADAR</button>
+                        <button onclick="changeLayer('wind')" style="background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid var(--accent); cursor:pointer; font-size:10px; padding:3px 8px; border-radius:4px;">VÂNT</button>
+                        <a href="https://www.windy.com/45.165/28.803?radar,45.101,29.135,10" target="_blank" style="background:var(--danger); color:white; text-decoration:none; font-size:10px; padding:3px 8px; border-radius:4px; font-weight:bold;">FULL SCREEN ↗</a>
+                    </div>
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="chartMain"></canvas>
+                </div>
+
+                <div class="card-sub" style="margin-bottom: 15px; border-top: 3px solid var(--warning);">
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+                        <div style="font-weight:800; color:var(--warning); text-transform:uppercase; font-size:14px;">📈 Prognoză Cote Dunăre – 5 Zile</div>
+                        <div id="forecastInfo" style="font-size:10px; color:var(--text-dim);">Prognoză INHGA via AFDJ</div>
+                    </div>
+                    <div id="forecastSummary" style="font-size:12px; color:#ccc; margin-bottom:10px;"></div>
+                    <div style="height: 260px; position: relative; margin-bottom: 12px;">
+                        <canvas id="chartForecast"></canvas>
+                    </div>
+                    <table id="forecastTable"></table>
+                </div>
+
+                <div class="panta-footer">
+                    <div class="solunar-box">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                            <div style="font-weight: 800; color: var(--warning); text-transform: uppercase; font-size: 14px;">📅 Solunar & Activitate Biologică</div>
+                            <div id="solunarRating" class="rating-stars">⭐⭐⭐</div>
+                        </div>
+                        <div class="solunar-grid">
+                            <div class="solunar-period"><h4>Perioada Majoră 1</h4><div id="major1" class="solunar-time">--:-- - --:--</div></div>
+                            <div class="solunar-period"><h4>Perioada Majoră 2</h4><div id="major2" class="solunar-time">--:-- - --:--</div></div>
+                            <div class="solunar-period"><h4>Perioada Minoră 1</h4><div id="minor1" class="solunar-time" style="color: var(--text-dim);">--:-- - --:--</div></div>
+                            <div class="solunar-period"><h4>Perioada Minoră 2</h4><div id="minor2" class="solunar-time" style="color: var(--text-dim);">--:-- - --:--</div></div>
+                        </div>
+                        <p style="font-size: 10px; color: var(--text-dim); margin-top: 10px; font-style: italic;">
+                            *Estimare aproximativă după vârsta Lunii. Perioadele majore (2h) oferă activitate maximă.
+                        </p>
+                    </div>
+
+                    <div class="solunar-calendar">
+                        <div style="font-size: 12px; font-weight: 800; color: var(--warning); border-bottom: 1px solid var(--border); padding-bottom: 5px; text-transform: uppercase;">
+                            📅 Prognoză Activitate Pește (Următoarele 5 Zile)
+                        </div>
+                        <div id="calendarSolunar" class="solunar-row"></div>
+                    </div>
+
+                    <div class="panta-card" style="border-left: 4px solid var(--danger);">
+                        <div class="panta-title">⚠️ Panta Mare (> 100 cm) - Isaccea/Tulcea</div>
+                        <div class="panta-desc">Indică o <b>viteză foarte mare a curentului</b>. Peștele caută adăpost în zone cu curent slab (în spatele pragurilor sau în ghioluri).</div>
+                    </div>
+
+                    <div class="panta-card" style="border-left: 4px solid var(--success);">
+                        <div class="panta-title">✅ Panta Mică (< 50 cm) - Tulcea/Mahmudia</div>
+                        <div class="panta-desc">Indică o <b>viteză redusă a apei</b>. Ideal pentru feeder sau pescuit la somn/crap pe praguri.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-panel">
+                <div class="card-sub">
+                    <div class="alert-label" style="color:var(--warning); text-align: center; margin-bottom: 10px;">PROGNOZA MAHMUDIA TEMP & VÂNT 3 ZILE</div>
+                    <div id="weatherContainer" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
+                        <div class="wx-now">Se încarcă...</div>
+                    </div>
+                </div>
+
+                <div class="card-sub">
+                    <div class="alert-label" style="color:var(--warning); text-align: center; margin-bottom: 10px;">PROGNOZA TULCEA TEMP & VÂNT 3 ZILE</div>
+                    <div id="weatherTulceaContainer" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
+                        <div class="wx-now">Se încarcă...</div>
+                    </div>
+                </div>
+
+                <div class="card-sub" style="border-left: 4px solid var(--accent); background: linear-gradient(145deg, var(--bg-card), #0d1625);">
+                    <div class="alert-label" style="color:var(--accent); text-align: center; margin-bottom: 10px;">Estimare Cota Mahmudia</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div id="mahmudiaCota" style="font-size: 32px; font-weight: 900; color: #fff;">--</div>
+                            <div id="mahmudiaVar" style="font-size: 14px; font-weight: bold;">--</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 10px; color: var(--text-dim); text-transform: uppercase;">Status Delta</div>
+                            <div id="mahmudiaStatus" style="font-size: 11px; color: var(--warning); font-weight: bold;">CALCULARE...</div>
+                            <div style="font-size: 9px; color: var(--text-dim); margin-top: 4px;">*Estimare bazată pe Tulcea</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-sub">
+                    <div class="alert-label" style="color:var(--accent); text-align: center; margin-bottom: 10px;">COTELE DUNĂRII (AFDJ)</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Localitate</th>
+                                <th>Cota</th>
+                                <th>+/- 24h</th>
+                                <th>Apa</th>
+                                <th>Mâine</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                    <div style="font-size: 9px; color: var(--text-dim); margin-top: 6px;">Sursa: afdj.ro · prognoze INHGA · celulele se pot edita manual</div>
+                </div>
+
+                <div class="card-sub">
+                    <div class="card-sub" style="border-left: 4px solid var(--warning); background: rgba(241,224,90,0.05); margin-bottom: 10px;">
+                        <div style="font-size: 10px; color: var(--text-dim); text-transform: uppercase; font-weight: bold;">Recomandare Lestare (Mahmudia)</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
+                            <div id="plumbRecomandat" style="font-size: 20px; font-weight: 900; color: var(--warning);">-- g</div>
+                            <div id="tipPescuit" style="font-size: 11px; text-align: right; color: #ccc;">Analiză curent...</div>
+                        </div>
+                    </div>
+
+                    <div class="alert-label" style="color:var(--warning); text-align: center; margin-bottom: 10px;">Clasificare Turbiditate</div>
+                    <div class="legend-box">
+                        <div class="legend-item"><span class="legend-tag" style="color:var(--accent);">Limpede</span><span class="legend-val">Vizibilitate > 1.5 m</span></div>
+                        <div class="legend-item"><span class="legend-tag" style="color:var(--success);">Pișcată</span><span class="legend-val">0.5 m - 1 m</span></div>
+                        <div class="legend-item"><span class="legend-tag" style="color:var(--warning);">Tulbure</span><span class="legend-val">0.2 m - 0.5 m</span></div>
+                        <div class="legend-item"><span class="legend-tag" style="color:var(--danger);">Cacao</span><span class="legend-val">Vizibilitate < 0.1 m</span></div>
+                    </div>
+                </div>
+
+                <div class="card-sub">
+                    <div id="logEntries" style="font-size: 10px; color: #8b949e; height: 100px; overflow-y: auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           CONFIGURARE
+           ========================================================= */
+        const AFDJ_PAGE = 'https://www.afdj.ro/ro/cotele-dunarii';
+        const AFDJ_XML  = 'https://afdj.ro/ro/tabel_cotele_dunarii/xml'; // API public documentat de AFDJ
+
+        // Browserul nu poate citi direct afdj.ro (blocaj CORS), așa că încercăm
+        // întâi direct, apoi prin câteva proxy-uri publice, în ordine.
+        // AFDJ e protejat de Cloudflare, care blochează proxy-urile publice.
+        // Sursa sigură este serverul local (danube_server.py) – folosit automat
+        // când pagina e deschisă prin http://localhost:8000
+        const PROXIES = [];
+        if (location.protocol.startsWith('http')) {
+            PROXIES.push({ name: 'server', url: u => '/api/afdj?url=' + encodeURIComponent(u) });
+        }
+        PROXIES.push(
+            { name: 'direct',     url: u => u },
+            { name: 'allorigins', url: u => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u) + '&t=' + Date.now() },
+            { name: 'jina',       url: u => 'https://r.jina.ai/' + u }
+        );
+
+        // Stațiile afișate (amonte ➔ aval)
+        const STATIONS = ['Oltenita', 'Calarasi', 'Cernavoda', 'Braila', 'Galati', 'Isaccea', 'Tulcea', 'Sulina'];
+
+        const LOCATII_METEO = {
+            mahmudia: { lat: 45.085, lon: 29.083, el: 'weatherContainer' },
+            tulcea:   { lat: 45.178, lon: 28.802, el: 'weatherTulceaContainer' }
+        };
+
+        const REFRESH_MIN = 30;
+
+        let stationsData = STATIONS.map(l => ({ label: l, km: null, cota: 0, var: 0, temp: null, prog24: null }));
+        let mainChart = null;
+        let meteoMahmudia = null;
+
+        /* =========================================================
+           UTILITARE
+           ========================================================= */
+        function logEvent(msg) {
+            const c = document.getElementById('logEntries');
+            if (!c) return;
+            const now = new Date().toLocaleTimeString('ro-RO');
+            const div = document.createElement('div');
+            div.textContent = `[${now}] ${msg}`;
+            c.prepend(div);
+        }
+
+        function norm(s) {
+            return (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function parseIntSafe(s) {
+            if (s === null || s === undefined) return null;
+            const clean = String(s).replace(/[^\d-]/g, '');
+            if (clean === '' || clean === '-') return null;
+            const n = parseInt(clean, 10);
+            return isNaN(n) ? null : n;
+        }
+
+        function parseFloatSafe(s) {
+            if (s === null || s === undefined) return null;
+            const clean = String(s).replace(',', '.').replace(/[^\d.-]/g, '');
+            const n = parseFloat(clean);
+            return isNaN(n) ? null : n;
+        }
+
+        function getStation(name) {
+            return stationsData.find(s => norm(s.label) === norm(name));
+        }
+
+        async function fetchWithTimeout(url, ms = 10000) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), ms);
+            try {
+                const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return await r.text();
+            } finally {
+                clearTimeout(t);
+            }
+        }
+
+        // Unele proxy-uri împachetează pagina în JSON ({contents: "..."})
+        function unwrapProxy(txt) {
+            const t = (txt || '').trim();
+            if (t.startsWith('{')) {
+                try {
+                    const j = JSON.parse(t);
+                    if (typeof j.contents === 'string') return j.contents;
+                } catch (e) {}
+            }
+            return txt;
+        }
+
+        /* =========================================================
+           AFDJ – CITIRE COTE
+           ========================================================= */
+
+        // 1) Tabelul din pagina HTML: Localitatea | Km | Nivelul apei | Variatia | Temp | Data | 24H | 48H ...
+        function parseAfdjHtml(html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const result = {};
+            let updated = null, progDate = null;
+
+            doc.querySelectorAll('table').forEach(table => {
+                const head = norm(table.querySelector('thead, tr')?.textContent);
+                if (!head.includes('nivelul apei') || !head.includes('variatia')) return;
+
+                table.querySelectorAll('tbody tr').forEach(tr => {
+                    const td = [...tr.querySelectorAll('td')].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+                    const st = stationFromCells(td);
+                    if (!st) return;
+                    result[norm(td[0])] = st;
+                    if (!updated && td[5]) updated = td[5];
+                    if (!progDate && st.progDate) progDate = st.progDate;
+                });
+            });
+
+            // Data + ora exactă din blocurile de detaliu ("Data actualizarii ... Vin, 11/12/2026 - 02:00")
+            const m = doc.body?.textContent.match(/Data actualizarii\s*[A-Za-zăâîșțĂÂÎȘȚ]*,?\s*(\d{2}\/\d{2}\/\d{4}\s*-\s*\d{2}:\d{2})/);
+            if (m) updated = m[1].replace(/\s+/g, ' ');
+
+            return { stations: result, updated, progDate };
+        }
+
+        // Coloanele tabelului AFDJ:
+        // 0 Localitatea | 1 Km | 2 Nivel | 3 Variatia | 4 Temp | 5 Data | 6..12 = 24H..168H | 13 Data prognoze
+        function stationFromCells(td) {
+            if (td.length < 5) return null;
+            const cota = parseIntSafe(td[2]);
+            if (!td[0] || cota === null || !/cm/i.test(td[2])) return null;
+            const prog = [];
+            for (let i = 6; i <= 12; i++) prog.push(i < td.length ? parseIntSafe(td[i]) : null);
+            return {
+                km: parseIntSafe(td[1]),
+                cota,
+                var: parseIntSafe(td[3]) ?? 0,
+                temp: parseFloatSafe(td[4]),
+                prog,
+                prog24: prog[0],
+                progDate: parseRoDate(td[13])
+            };
+        }
+
+        // "10/12/2026" sau "10.12.2026" ➔ "2026-12-10"
+        function parseRoDate(s) {
+            const m = (s || '').match(/(\d{2})[\/.](\d{2})[\/.](\d{4})/);
+            return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+        }
+
+        // 2) Varianta de rezervă: feed-ul XML oficial
+        function parseAfdjXml(xml) {
+            const doc = new DOMParser().parseFromString(xml, 'text/xml');
+            const result = {};
+            let updated = null, progDate = null;
+            const val = (item, tag) => item.querySelector(tag + ' > value')?.textContent ?? null;
+
+            doc.querySelectorAll('item').forEach(item => {
+                const name = val(item, 'field_localitatea') || val(item, 'title');
+                const cota = parseIntSafe(val(item, 'field_cota'));
+                if (!name || cota === null) return;
+                const prog = [24, 48, 72, 96, 120, 144, 168].map(h => parseIntSafe(val(item, `field_tendinta_${h}h`)));
+                result[norm(name)] = {
+                    km: parseIntSafe(val(item, 'field_km')),
+                    cota,
+                    var: parseIntSafe(val(item, 'field_variatia')) ?? 0,
+                    temp: parseFloatSafe(val(item, 'field_temperatura_masurata')),
+                    prog,
+                    prog24: prog[0]
+                };
+                const pd = val(item, 'field_data_actualizare_prognoze');
+                if (pd && !progDate) progDate = pd.slice(0, 10);
+                const d = val(item, 'field_field_data_actualiz_cote');
+                if (d && !updated) {
+                    const dt = new Date(d);
+                    if (!isNaN(dt)) updated = dt.toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                }
+            });
+            return { stations: result, updated, progDate };
+        }
+
+        // 3) Citire din text simplu – funcționează pe orice formă a paginii
+        //    (HTML, markdown, text), cât timp numele și valorile apar în ordine.
+        function parseAfdjText(raw) {
+            // a) rânduri de tabel separate prin TAB (copiere din browser) sau | (markdown)
+            //    – păstrează celulele goale, deci coloanele de prognoză rămân aliniate
+            const result = {};
+            let progDate = null;
+            const wanted = new Set(STATIONS.map(norm));
+            raw.split(/\r?\n/).forEach(line => {
+                if (!/\t|\|/.test(line)) return;
+                let cells = line.split(/\t|\|/).map(c => c.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim());
+                if (line.trim().startsWith('|')) cells = cells.slice(1);
+                const key = norm(cells[0]);
+                if (!wanted.has(key)) return;
+                const st = stationFromCells(cells);
+                if (st) {
+                    result[key] = st;
+                    if (!progDate && st.progDate) progDate = st.progDate;
+                }
+            });
+
+            let text = raw;
+            if (/<\w+[^>]*>/.test(raw)) {
+                const doc = new DOMParser().parseFromString(raw, 'text/html');
+                doc.querySelectorAll('script, style').forEach(n => n.remove());
+                // separă celulele/blocurile ca să nu se lipească textul
+                doc.querySelectorAll('td, th, div, p, h1, h2, h3, h4, li, span, a').forEach(n => n.append(' '));
+                text = doc.body ? doc.body.textContent : raw;
+            }
+            text = text.normalize('NFD').replace(/[̀-ͯ]/g, '')
+                       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')   // link-uri markdown
+                       .replace(/[|#*]/g, ' ')
+                       .replace(/\s+/g, ' ');
+
+            STATIONS.forEach(name => {
+                if (result[norm(name)]) return; // deja citită din rândul de tabel
+                // rând de tabel: Tulcea 71 85 cm 1 4,5 °C 11/12/2026 71 ...
+                const reRow = new RegExp('\\b' + name + '\\s+([\\d.]+)\\s+(-?[\\d.]+)\\s*cm\\s+(-?\\d+)\\s+([\\d.,]+)\\s*°?\\s*C\\s+\\d{2}[\\/.]\\d{2}[\\/.]\\d{4}(?:\\s+(-?\\d+)(?![\\d\\/.]))?', 'i');
+                // bloc de detaliu: Tulcea Km 71 Cota 85 cm Variatia 1 Temperatura apei 4,5 °C
+                const reBlock = new RegExp('\\b' + name + '\\b[^0-9A-Za-z]{0,10}Km\\s*([\\d.]+)\\s*Cota\\s*(-?[\\d.]+)\\s*cm\\s*Variatia\\s*(-?\\d+)\\s*Temperatura apei\\s*([\\d.,]+)', 'i');
+                let m = text.match(reRow);
+                if (m) {
+                    result[norm(name)] = { km: parseIntSafe(m[1]), cota: parseIntSafe(m[2]), var: parseIntSafe(m[3]) ?? 0, temp: parseFloatSafe(m[4]), prog24: m[5] !== undefined ? parseIntSafe(m[5]) : null };
+                    result[norm(name)].prog = [result[norm(name)].prog24, null, null, null, null, null, null];
+                    return;
+                }
+                m = text.match(reBlock);
+                if (m) {
+                    result[norm(name)] = { km: parseIntSafe(m[1]), cota: parseIntSafe(m[2]), var: parseIntSafe(m[3]) ?? 0, temp: parseFloatSafe(m[4]), prog24: null, prog: [] };
+                }
+            });
+            const d = text.match(/Data actualizarii\s*[A-Za-z]*,?\s*(\d{2}\/\d{2}\/\d{4}\s*-\s*\d{2}:\d{2})/);
+            if (!progDate) {
+                const pd = text.match(/Data actualizare prognoze\s*[A-Za-z]*,?\s*(\d{2}\/\d{2}\/\d{4})/);
+                if (pd) progDate = parseRoDate(pd[1]);
+            }
+            return { stations: result, updated: d ? d[1] : null, progDate };
+        }
+
+        function tryParse(raw, isXml) {
+            const parsers = isXml ? [parseAfdjXml, parseAfdjText] : [parseAfdjHtml, parseAfdjText];
+            for (const p of parsers) {
+                try {
+                    const r = p(raw);
+                    if (Object.keys(r.stations).length >= 3) return r;
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        // Încearcă fiecare combinație sursă × proxy până când una dă date valide
+        async function loadAfdj() {
+            const targets = [
+                { url: AFDJ_XML,  xml: true,  label: 'XML' },
+                { url: AFDJ_PAGE, xml: false, label: 'pagina' }
+            ];
+            const errors = [];
+            for (const p of PROXIES) {
+                for (const t of targets) {
+                    try {
+                        const raw = unwrapProxy(await fetchWithTimeout(p.url(t.url)));
+                        const r = tryParse(raw, t.xml);
+                        if (r) return { ...r, source: `${t.label} AFDJ via ${p.name}` };
+                        const preview = (raw || '').replace(/\s+/g, ' ').slice(0, 60);
+                        errors.push(`${p.name}/${t.label}: conținut necunoscut ("${preview}…")`);
+                    } catch (e) {
+                        errors.push(`${p.name}/${t.label}: ${e.name === 'AbortError' ? 'timeout' : e.message}`);
+                        // dacă proxy-ul nu răspunde deloc, nu mai încercăm și XML prin el
+                        if (e.name === 'AbortError' || e instanceof TypeError) break;
+                    }
+                }
+            }
+            errors.forEach(er => logEvent('  ✗ ' + er));
+            throw new Error(location.protocol.startsWith('http')
+                ? 'nicio sursă nu a returnat date valide'
+                : 'AFDJ blochează accesul direct (Cloudflare). Pornește danube_server.py sau folosește butonul „LIPEȘTE DATE AFDJ”');
+        }
+
+        function openPasteBox() {
+            const box = document.getElementById('pasteBox');
+            box.style.display = 'flex';
+            const ta = document.getElementById('pasteText');
+            ta.value = '';
+            ta.focus();
+            ta.onpaste = () => setTimeout(applyPasted, 50); // încarcă automat după lipire
+        }
+
+        function closePasteBox() {
+            document.getElementById('pasteBox').style.display = 'none';
+        }
+
+        function applyPasted() {
+            const txt = document.getElementById('pasteText').value;
+            if (!txt.trim()) return;
+            const r = parseAfdjText(txt);
+            const n = Object.keys(r.stations).length;
+            if (n < 3) {
+                logEvent('Textul lipit nu conține tabelul AFDJ (găsite ' + n + ' stații). Copiază toată pagina cu Ctrl+A.');
+                alert('Nu am găsit cotele în textul lipit. Asigură-te că ai copiat toată pagina AFDJ (Ctrl+A, Ctrl+C).');
+                return;
+            }
+            const data = { ...r, source: 'text lipit' };
+            applyAfdj(data);
+            try { localStorage.setItem('afdjCache', JSON.stringify(data)); } catch (e) {}
+            const conn = document.getElementById('connText');
+            conn.textContent = 'DATE AFDJ (LIPITE)';
+            conn.style.color = 'var(--success)';
+            document.getElementById('syncStatus').className = 'status-dot dot-online';
+            logEvent(`Cote încărcate din textul lipit: ${n} stații (${r.updated || 'dată necunoscută'}).`);
+            closePasteBox();
+            updateAll();
+        }
+
+        function applyAfdj(data) {
+            stationsData.forEach(st => {
+                const d = data.stations[norm(st.label)];
+                if (d) Object.assign(st, d);
+            });
+            if (data.progDate) progDate = data.progDate;
+            document.getElementById('afdjUpdate').textContent = data.updated || '—';
+        }
+
+        /* =========================================================
+           PROGNOZĂ COTE 5 ZILE (INHGA, publicată de AFDJ)
+           ========================================================= */
+        let progDate = null;     // data emiterii prognozei (YYYY-MM-DD)
+        let forecastChart = null;
+        const FORECAST_DAYS = 5;
+        const FC_COLORS = ['#00f2ff', '#f1e05a', '#3fb950', '#ff8c00', '#ff7b72', '#bc8cff', '#79c0ff', '#e0e0e0'];
+
+        // Coloana prog[i] = cota la (data emiterii + i+1 zile). Păstrăm doar
+        // zilele de după azi, primele 5 disponibile (AFDJ dă 7 valori: 24H…168H).
+        function forecastSlots() {
+            const zile = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
+            const today = new Date(); today.setHours(12, 0, 0, 0);
+            const base = progDate ? new Date(progDate + 'T12:00:00') : new Date(today);
+            const slots = [];
+            for (let i = 0; i < 7 && slots.length < FORECAST_DAYS; i++) {
+                const d = new Date(base);
+                d.setDate(d.getDate() + i + 1);
+                if (d <= today) continue;
+                slots.push({ idx: i, label: `${zile[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}` });
+            }
+            return slots;
+        }
+
+        function forecastDates() { return forecastSlots().map(s => s.label); }
+
+        function fcValues(st) {
+            return forecastSlots().map(s => (Array.isArray(st.prog) && st.prog[s.idx] !== undefined) ? st.prog[s.idx] : null);
+        }
+
+        function hasForecast(st) {
+            return fcValues(st).some(v => v !== null);
+        }
+
+        function renderForecast() {
+            const tbl = document.getElementById('forecastTable');
+            const info = document.getElementById('forecastInfo');
+            if (!tbl) return;
+            const dates = forecastDates();
+            const withFc = stationsData.filter(hasForecast);
+
+            info.textContent = progDate
+                ? `Prognoză emisă ${progDate.split('-').reverse().join('.')} · sursa INHGA via AFDJ`
+                : 'Prognoză INHGA via AFDJ';
+
+            if (!withFc.length) {
+                tbl.innerHTML = '<tr><td style="color:var(--text-dim); text-align:center; padding:14px;">Nu există încă date de prognoză – sincronizează AFDJ sau lipește pagina AFDJ.</td></tr>';
+                document.getElementById('forecastSummary').innerHTML = '';
+                if (forecastChart) { forecastChart.destroy(); forecastChart = null; }
+                return;
+            }
+
+            let html = `<thead><tr><th>Localitate</th><th>Azi</th>${dates.map(d => `<th>${d}</th>`).join('')}<th>Δ 5 zile</th></tr></thead><tbody>`;
+            withFc.forEach(st => {
+                html += `<tr><td style="font-weight:bold; color:#fff;">${esc(st.label)}</td><td style="color:var(--accent); font-weight:bold;">${st.cota}</td>`;
+                let prev = st.cota;
+                const fv = fcValues(st);
+                for (let i = 0; i < dates.length; i++) {
+                    const v = fv[i];
+                    if (v === null) { html += '<td style="color:var(--text-dim)">—</td>'; continue; }
+                    const d = v - prev;
+                    const arrow = d > 2 ? '▲' : (d < -2 ? '▼' : '►');
+                    const col = d > 2 ? 'var(--success)' : (d < -2 ? 'var(--danger)' : 'var(--text-dim)');
+                    html += `<td>${v} <span style="color:${col}; font-size:9px;">${arrow}</span></td>`;
+                    prev = v;
+                }
+                const last = [...fv].reverse().find(v => v !== null);
+                const tot = last - st.cota;
+                const tc = tot > 0 ? 'var(--success)' : (tot < 0 ? 'var(--danger)' : 'var(--text-dim)');
+                html += `<td style="color:${tc}; font-weight:bold;">${tot > 0 ? '+' : ''}${tot} cm</td></tr>`;
+            });
+            tbl.innerHTML = html + '</tbody>';
+
+            // Rezumat pentru zona de pescuit (Tulcea ➔ Mahmudia)
+            const t = getStation('Tulcea');
+            const sumEl = document.getElementById('forecastSummary');
+            if (t && hasForecast(t)) {
+                const vals = fcValues(t).filter(v => v !== null);
+                const last = vals[vals.length - 1];
+                const tot = last - t.cota;
+                let txt, col;
+                if (tot <= -20) { txt = `Apa scade puternic la Tulcea: ${t.cota} ➔ ${last} cm (${tot} cm). Curentul slăbește – peștele se retrage spre adâncuri și gura canalelor.`; col = 'var(--danger)'; }
+                else if (tot < -5) { txt = `Apa scade ușor la Tulcea: ${t.cota} ➔ ${last} cm (${tot} cm). Condiții bune pe praguri și la gura ghiolurilor.`; col = 'var(--warning)'; }
+                else if (tot <= 5) { txt = `Cotă stabilă la Tulcea: ~${last} cm. Condiții constante, peștele își păstrează pozițiile.`; col = 'var(--accent)'; }
+                else if (tot < 20) { txt = `Apa crește ușor la Tulcea: ${t.cota} ➔ ${last} cm (+${tot} cm). Peștele urcă spre maluri și zonele inundate.`; col = 'var(--success)'; }
+                else { txt = `Apa crește puternic la Tulcea: ${t.cota} ➔ ${last} cm (+${tot} cm). Curent puternic și apă tulbure – mărește lestul.`; col = 'var(--success)'; }
+                sumEl.innerHTML = `<span style="color:${col}; font-weight:bold;">●</span> ${txt}`;
+            } else {
+                sumEl.innerHTML = '';
+            }
+
+            // Grafic
+            const ctx = document.getElementById('chartForecast');
+            if (!ctx || typeof Chart === 'undefined') return;
+            if (forecastChart) forecastChart.destroy();
+            forecastChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Azi', ...dates],
+                    datasets: withFc.map((st, i) => ({
+                        label: st.label,
+                        data: [st.cota, ...fcValues(st)],
+                        borderColor: FC_COLORS[i % FC_COLORS.length],
+                        backgroundColor: FC_COLORS[i % FC_COLORS.length],
+                        borderWidth: norm(st.label) === 'tulcea' ? 3.5 : 2,
+                        pointRadius: norm(st.label) === 'tulcea' ? 4 : 2.5,
+                        tension: 0.3,
+                        spanGaps: true
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: '#e0e0e0', boxWidth: 12, font: { size: 11 } } },
+                        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} cm` } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#8b949e' }, grid: { color: '#2c3e50' } },
+                        y: { ticks: { color: '#8b949e', callback: v => v + ' cm' }, grid: { color: '#2c3e50' } }
+                    }
+                }
+            });
+        }
+
+        async function refreshCote() {
+            const btn = document.getElementById('btnAfdj');
+            const dot = document.getElementById('syncStatus');
+            const conn = document.getElementById('connText');
+            btn.disabled = true;
+            dot.className = 'status-dot dot-trying';
+            conn.textContent = 'CONECTARE...';
+            conn.style.color = 'var(--warning)';
+            logEvent('Preluare cote de la AFDJ...');
+
+            try {
+                const data = await loadAfdj();
+                applyAfdj(data);
+                try { localStorage.setItem('afdjCache', JSON.stringify(data)); } catch (e) {}
+                dot.className = 'status-dot dot-online';
+                conn.textContent = 'ONLINE (AFDJ)';
+                conn.style.color = 'var(--success)';
+                logEvent(`Cote actualizate din ${data.source} (${data.updated || 'dată necunoscută'}).`);
+            } catch (e) {
+                dot.className = 'status-dot dot-offline';
+                let cached = null;
+                try { cached = JSON.parse(localStorage.getItem('afdjCache')); } catch (_) {}
+                if (cached) {
+                    applyAfdj(cached);
+                    conn.textContent = 'OFFLINE (CACHE)';
+                    logEvent('AFDJ indisponibil – afișez ultimele date salvate.');
+                } else {
+                    conn.textContent = 'OFFLINE';
+                    logEvent('Eroare AFDJ: ' + e.message + '.');
+                }
+                conn.style.color = 'var(--danger)';
+            } finally {
+                btn.disabled = false;
+            }
+
+            updateAll();
+        }
+
+        /* =========================================================
+           METEO – OPEN-METEO (gratuit, fără cheie API)
+           ========================================================= */
+        const ZILE_SCURT = ['DUM', 'LUN', 'MAR', 'MIE', 'JOI', 'VIN', 'SÂM'];
+        const PUNCTE_CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSV', 'SV', 'VSV', 'V', 'VNV', 'NV', 'NNV'];
+
+        function dirText(deg) { return PUNCTE_CARD[Math.round(((deg % 360) / 22.5)) % 16]; }
+
+        function wxIcon(code) {
+            if (code === 0) return '☀️';
+            if (code <= 2) return '🌤️';
+            if (code === 3) return '☁️';
+            if (code === 45 || code === 48) return '🌫️';
+            if (code >= 51 && code <= 57) return '🌦️';
+            if (code >= 61 && code <= 67) return '🌧️';
+            if (code >= 71 && code <= 77) return '🌨️';
+            if (code >= 80 && code <= 82) return '🌧️';
+            if (code >= 85 && code <= 86) return '🌨️';
+            if (code >= 95) return '⛈️';
+            return '🌡️';
+        }
+
+        function windColor(kmh) {
+            if (kmh >= 35) return 'var(--danger)';
+            if (kmh >= 20) return 'var(--warning)';
+            return 'var(--accent)';
+        }
+
+        async function fetchMeteo(lat, lon) {
+            const url = 'https://api.open-meteo.com/v1/forecast'
+                + `?latitude=${lat}&longitude=${lon}`
+                + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl'
+                + '&hourly=pressure_msl'
+                + '&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_probability_max'
+                + '&wind_speed_unit=kmh&timezone=Europe%2FBucharest&past_days=1&forecast_days=4';
+            const txt = await fetchWithTimeout(url);
+            return JSON.parse(txt);
+        }
+
+        function renderMeteo(containerId, data) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            const c = data.current;
+            const d = data.daily;
+            const today = c.time.slice(0, 10);
+            let start = d.time.indexOf(today);
+            if (start < 0) start = 0;
+
+            let html = `<div class="wx-now">Acum: <b>${Math.round(c.temperature_2m)}°C</b> ${wxIcon(c.weather_code)}
+                · vânt <b style="color:${windColor(c.wind_speed_10m)}">${Math.round(c.wind_speed_10m)} km/h ${dirText(c.wind_direction_10m)}</b>
+                · rafale ${Math.round(c.wind_gusts_10m)} km/h</div>`;
+
+            for (let i = start; i < start + 3 && i < d.time.length; i++) {
+                const date = new Date(d.time[i] + 'T12:00:00');
+                const name = i === start ? 'AZI' : (i === start + 1 ? 'MÂINE' : ZILE_SCURT[date.getDay()]);
+                const wind = d.wind_speed_10m_max[i];
+                const dir = d.wind_direction_10m_dominant[i];
+                const rain = d.precipitation_probability_max?.[i];
+                html += `
+                    <div class="wx-day">
+                        <div class="wx-name">${name} ${date.getDate()}</div>
+                        <div class="wx-icon">${wxIcon(d.weather_code[i])}</div>
+                        <div class="wx-temp">${Math.round(d.temperature_2m_max[i])}° <span class="wx-min">/ ${Math.round(d.temperature_2m_min[i])}°</span></div>
+                        <div class="wx-wind" style="color:${windColor(wind)}">
+                            <span style="display:inline-block; transform: rotate(${dir}deg);">↓</span> ${Math.round(wind)} km/h ${dirText(dir)}
+                        </div>
+                        <div class="wx-rain">💧 ${rain ?? '--'}%</div>
+                    </div>`;
+            }
+            el.innerHTML = html;
+        }
+
+        function updatePressure(data) {
+            const c = data.current;
+            const h = data.hourly;
+            const p = Math.round(c.pressure_msl);
+            document.getElementById('valPresiune').textContent = p + ' hPa';
+
+            const idx = h.time.indexOf(c.time.slice(0, 13) + ':00');
+            let status = 'STABILĂ', color = 'var(--accent)';
+            if (idx >= 3) {
+                const diff = h.pressure_msl[idx] - h.pressure_msl[idx - 3];
+                if (diff >= 1) { status = `ÎN CREȘTERE (+${diff.toFixed(1)}/3h)`; color = 'var(--warning)'; }
+                else if (diff <= -1) { status = `ÎN SCĂDERE (${diff.toFixed(1)}/3h)`; color = 'var(--success)'; }
+                else { status = `STABILĂ (${diff >= 0 ? '+' : ''}${diff.toFixed(1)}/3h)`; }
+            }
+            const el = document.getElementById('statusPresiune');
+            el.textContent = status;
+            el.style.color = color;
+        }
+
+        // Dunărea curge aproximativ spre est (≈100°) între Tulcea și Mahmudia.
+        function updateWindEffect(data) {
+            const c = data.current;
+            const speed = Math.round(c.wind_speed_10m);
+            const from = c.wind_direction_10m;
+            const FLOW = 100;
+            let diff = Math.abs(((from - FLOW + 540) % 360) - 180); // 0 = vânt dinspre aval (contra curent)
+
+            let label, color;
+            if (speed < 8) { label = 'CALM'; color = 'var(--success)'; }
+            else if (diff <= 45) { label = speed >= 25 ? 'VAL MARE' : 'CONTRA CURENT'; color = speed >= 25 ? 'var(--danger)' : 'var(--warning)'; }
+            else if (diff >= 135) { label = 'CU CURENTUL'; color = 'var(--success)'; }
+            else { label = speed >= 25 ? 'LATERAL PUTERNIC' : 'LATERAL'; color = speed >= 25 ? 'var(--warning)' : '#fff'; }
+
+            const v = document.getElementById('valWindEffect');
+            v.textContent = label;
+            v.style.color = color;
+            document.getElementById('subWindEffect').textContent = `${dirText(from)} ${speed} KM/H (RAF. ${Math.round(c.wind_gusts_10m)})`;
+        }
+
+        function estimateWaterTemperature(airTemp) {
+            const tulcea = getStation('Tulcea');
+            if (!tulcea || tulcea.temp !== null || airTemp === null || airTemp === undefined) return;
+            // Doar dacă AFDJ nu a dat temperatura măsurată
+            let est = Math.max(0, Math.round((airTemp * 0.7) + 4));
+            const month = new Date().getMonth();
+            if (month >= 2 && month <= 4) est -= 2;
+            tulcea.temp = est;
+            logEvent('Temp. apă estimată (lipsă măsurătoare AFDJ): ' + est + ' °C');
+        }
+
+        async function syncMeteo() {
+            const btn = document.getElementById('btnMeteo');
+            btn.disabled = true;
+            logEvent('Sincronizare meteo (Open-Meteo)...');
+            try {
+                const [mah, tul] = await Promise.all([
+                    fetchMeteo(LOCATII_METEO.mahmudia.lat, LOCATII_METEO.mahmudia.lon),
+                    fetchMeteo(LOCATII_METEO.tulcea.lat, LOCATII_METEO.tulcea.lon)
+                ]);
+                meteoMahmudia = mah;
+                renderMeteo(LOCATII_METEO.mahmudia.el, mah);
+                renderMeteo(LOCATII_METEO.tulcea.el, tul);
+                updatePressure(mah);
+                updateWindEffect(mah);
+                estimateWaterTemperature(tul.current.temperature_2m);
+                document.getElementById('meteoUpdate').textContent = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+                logEvent('Meteo actualizat.');
+            } catch (e) {
+                logEvent('Eroare meteo: ' + e.message);
+                ['weatherContainer', 'weatherTulceaContainer'].forEach(id => {
+                    document.getElementById(id).innerHTML = '<div class="wx-now" style="color:var(--danger)">Meteo indisponibil – reîncearcă.</div>';
+                });
+            } finally {
+                btn.disabled = false;
+            }
+            updateAll();
+        }
+
+        /* =========================================================
+           LUNA & SOLUNAR
+           ========================================================= */
+        const SYNODIC = 29.530588853; // zile
+        const NEW_MOON_REF = Date.UTC(2000, 0, 6, 18, 14); // lună nouă de referință
+
+        function moonAge(date) {
+            const days = (date.getTime() - NEW_MOON_REF) / 86400000;
+            return ((days % SYNODIC) + SYNODIC) % SYNODIC;
+        }
+
+        function moonInfo(date) {
+            const f = moonAge(date) / SYNODIC;
+            const illum = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+            let icon, desc;
+            if (f < 0.03 || f >= 0.97) { icon = '🌑'; desc = 'LUNĂ NOUĂ'; }
+            else if (f < 0.22) { icon = '🌒'; desc = 'SEMILUNĂ CRESC.'; }
+            else if (f < 0.28) { icon = '🌓'; desc = 'PRIMUL PĂTRAR'; }
+            else if (f < 0.47) { icon = '🌔'; desc = 'GIBBOASĂ CRESC.'; }
+            else if (f < 0.53) { icon = '🌕'; desc = 'LUNĂ PLINĂ'; }
+            else if (f < 0.72) { icon = '🌖'; desc = 'GIBBOASĂ DESCR.'; }
+            else if (f < 0.78) { icon = '🌗'; desc = 'ULTIMUL PĂTRAR'; }
+            else { icon = '🌘'; desc = 'SEMILUNĂ DESCR.'; }
+            return { f, illum, icon, desc };
+        }
+
+        // Activitate solunară: maximă la lună nouă/plină
+        function lunarActivity(f) {
+            const dist = Math.min(Math.abs(f - 0), Math.abs(f - 0.5), Math.abs(f - 1));
+            if (dist <= 0.05) return { activity: 'EXCELENTĂ', cls: 'act-high', icon: '🔥', stars: '⭐⭐⭐⭐⭐' };
+            if (dist <= 0.12) return { activity: 'BUNĂ', cls: 'act-med', icon: '🎣', stars: '⭐⭐⭐⭐' };
+            if (dist <= 0.18) return { activity: 'MEDIE', cls: 'act-med', icon: '🎣', stars: '⭐⭐⭐' };
+            return { activity: 'SCĂZUTĂ', cls: 'act-low', icon: '💤', stars: '⭐⭐' };
+        }
+
+        function updateMoonPhase() {
+            const m = moonInfo(new Date());
+            document.getElementById('moonVal').textContent = `${m.illum}% ${m.icon}`;
+            document.getElementById('moonDesc').textContent = m.desc;
+        }
+
+        function generateSolunarCalendar() {
+            const container = document.getElementById('calendarSolunar');
+            if (!container) return;
+            const zile = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() + i);
+                date.setHours(12, 0, 0, 0);
+                const m = moonInfo(date);
+                const a = lunarActivity(m.f);
+                html += `
+                    <div class="sol-day">
+                        <div class="sol-date">${zile[date.getDay()]} ${date.getDate()}</div>
+                        <div class="sol-icon">${a.icon}</div>
+                        <div class="sol-activity ${a.cls}">${a.activity}</div>
+                        <div style="font-size: 9px; color: var(--accent); margin-top: 3px;">${m.icon} ${m.illum}%</div>
+                    </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function updateSolunar() {
+            const now = new Date();
+            const age = moonAge(now);
+            // Tranzitul lunar: ~12:00 la lună nouă, întârzie ~50 min/zi
+            const transitHour = (12 + (age * 50.47) / 60) % 24;
+
+            const fmt = h => {
+                const x = ((h % 24) + 24) % 24;
+                const hh = Math.floor(x);
+                const mm = Math.floor((x - hh) * 60);
+                return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+            };
+
+            document.getElementById('major1').textContent = `${fmt(transitHour - 1)} - ${fmt(transitHour + 1)}`;
+            document.getElementById('major2').textContent = `${fmt(transitHour + 11.4)} - ${fmt(transitHour + 13.4)}`;
+            document.getElementById('minor1').textContent = `${fmt(transitHour + 5.7)} - ${fmt(transitHour + 6.7)}`;
+            document.getElementById('minor2').textContent = `${fmt(transitHour + 17.6)} - ${fmt(transitHour + 18.6)}`;
+
+            document.getElementById('solunarRating').textContent = lunarActivity(moonInfo(now).f).stars;
+        }
+
+        /* =========================================================
+           ANALIZE PE BAZA COTELOR
+           ========================================================= */
+        function calculateTrend() {
+            const oltenita = getStation('Oltenita');
+            const isaccea = getStation('Isaccea');
+            const tulcea = getStation('Tulcea');
+            const deltaVar = (isaccea?.var || 0) + (tulcea?.var || 0);
+            const trendEl = document.getElementById('trendIndicator');
+
+            const oreOltenita = (oltenita && oltenita.cota > 400) ? 72 : 84;
+            const oreMahmudia = (tulcea && tulcea.var > 10) ? 4 : 6;
+
+            if (deltaVar > 0) trendEl.innerHTML = `TENDINȚĂ DELTA: <span style="color:var(--success)">📈 CREȘTERE (+${deltaVar}cm)</span>`;
+            else if (deltaVar < 0) trendEl.innerHTML = `TENDINȚĂ DELTA: <span style="color:var(--danger)">📉 SCĂDERE (${deltaVar}cm)</span>`;
+            else trendEl.innerHTML = `TENDINȚĂ DELTA: <span style="color:var(--warning)">⚖️ STAGNARE</span>`;
+
+            const propOlt = document.getElementById('propOltenita');
+            const propMah = document.getElementById('propMahmudia');
+
+            if (oltenita) {
+                const semn = oltenita.var > 0 ? '+' : '';
+                propOlt.innerHTML = `🌊 Val Oltenița (${semn}${oltenita.var} cm) ➔ Tulcea: <b>~${oreOltenita}h</b> (${Math.round(oreOltenita / 24 * 10) / 10} zile)`;
+                propOlt.style.borderLeft = Math.abs(oltenita.var) > 10 ? '5px solid var(--danger)' : '5px solid var(--accent)';
+            }
+            if (tulcea) {
+                propMah.innerHTML = `📍 Impact Tulcea ➔ Mahmudia: <b>~${oreMahmudia}h</b>`;
+                propMah.style.borderLeft = tulcea.var < 0 ? '5px solid var(--warning)' : '5px solid var(--success)';
+            }
+        }
+
+        function estimateMahmudia() {
+            const isaccea = getStation('Isaccea');
+            const tulcea = getStation('Tulcea');
+            if (!tulcea) return;
+
+            const estimatedCota = Math.round(tulcea.cota * 0.90);
+            document.getElementById('mahmudiaCota').textContent = estimatedCota + ' cm';
+
+            const mVarEl = document.getElementById('mahmudiaVar');
+            mVarEl.textContent = (tulcea.var >= 0 ? '+' : '') + tulcea.var + ' cm';
+            mVarEl.style.color = tulcea.var > 0 ? 'var(--success)' : (tulcea.var < 0 ? 'var(--danger)' : '#fff');
+
+            document.getElementById('mahmudiaStatus').textContent =
+                tulcea.var > 5 ? 'CREȘTERE RAPIDĂ' : (tulcea.var < -5 ? 'SCĂDERE RAPIDĂ' : 'STABIL');
+
+            const pIsc = document.getElementById('valPantaIsc');
+            if (isaccea) {
+                const diff = isaccea.cota - tulcea.cota;
+                pIsc.textContent = diff + ' cm';
+                pIsc.style.color = diff > 100 ? 'var(--danger)' : 'var(--accent)';
+            }
+
+            const diffTlcMhd = tulcea.cota - estimatedCota;
+            const pTlc = document.getElementById('valPantaTlc');
+            pTlc.textContent = diffTlcMhd + ' cm';
+            pTlc.style.color = diffTlcMhd < 50 ? 'var(--success)' : 'var(--accent)';
+
+            const plumbEl = document.getElementById('plumbRecomandat');
+            const tipEl = document.getElementById('tipPescuit');
+            if (estimatedCota > 150) { plumbEl.textContent = '150 - 180 g'; tipEl.textContent = 'Curent puternic / Praguri adânci'; }
+            else if (estimatedCota > 100) { plumbEl.textContent = '110 - 140 g'; tipEl.textContent = 'Curent moderat / Feeder greu'; }
+            else { plumbEl.textContent = '80 - 100 g'; tipEl.textContent = 'Curent slab / Feeder clasic'; }
+        }
+
+        // Activitate pește pe baza temperaturii apei, presiunii și Lunii
+        function updateFishActivity() {
+            const tulcea = getStation('Tulcea');
+            const t = tulcea?.temp;
+            const valEl = document.getElementById('valActivitate');
+            const subEl = document.getElementById('subActivitate');
+            if (t === null || t === undefined) { valEl.textContent = '--'; subEl.textContent = 'LIPSĂ TEMP. APĂ'; return; }
+
+            let score = 0;
+            if (t >= 16 && t <= 24) score += 3;
+            else if (t >= 10 && t < 16 || t > 24 && t <= 27) score += 2;
+            else if (t >= 6) score += 1;
+
+            const statusP = document.getElementById('statusPresiune').textContent;
+            if (statusP.startsWith('STABIL')) score += 1;
+            if (statusP.startsWith('ÎN SCĂDERE')) score += 1;
+
+            const la = lunarActivity(moonInfo(new Date()).f).activity;
+            if (la === 'EXCELENTĂ' || la === 'BUNĂ') score += 1;
+
+            let label, sub, color;
+            if (t < 6) { label = 'LETARGIC'; sub = 'APĂ RECE – IERNARE'; color = 'var(--text-dim)'; }
+            else if (score >= 4) { label = 'OPTIMĂ'; sub = 'PEȘTE ACTIV'; color = 'var(--success)'; }
+            else if (score >= 2) { label = 'MODERATĂ'; sub = 'ACTIVITATE MEDIE'; color = 'var(--warning)'; }
+            else { label = 'SLABĂ'; sub = 'PEȘTE PASIV'; color = 'var(--danger)'; }
+
+            valEl.textContent = label;
+            valEl.style.color = color;
+            subEl.textContent = sub;
+        }
+
+        function updateHeaderWaterTemp() {
+            const tulcea = getStation('Tulcea');
+            document.getElementById('headerWaterTemp').textContent =
+                (tulcea && tulcea.temp !== null) ? `${String(tulcea.temp).replace('.', ',')} °C` : '-- °C';
+        }
+
+        /* =========================================================
+           TABEL & GRAFIC
+           ========================================================= */
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+            tbody.innerHTML = stationsData.map((st, idx) => {
+                const varColor = st.var > 0 ? 'var(--success)' : (st.var < 0 ? 'var(--danger)' : 'var(--text-dim)');
+                const varSign = st.var > 0 ? '+' : '';
+                let prog = '—', progColor = 'var(--text-dim)';
+                const maine = fcValues(st)[0];
+                if (maine !== null && maine !== undefined) {
+                    const d = maine - st.cota;
+                    prog = `${maine} <span style="font-size:9px">(${d > 0 ? '+' : ''}${d})</span>`;
+                    progColor = d > 0 ? 'var(--success)' : (d < 0 ? 'var(--danger)' : 'var(--text-dim)');
+                }
+                const temp = (st.temp !== null && st.temp !== undefined) ? `${String(st.temp).replace('.', ',')} °C` : '--';
+                return `
+                    <tr>
+                        <td style="font-weight: bold; color: #fff;">${esc(st.label)}${st.km !== null ? ` <span style="font-size:9px; color:var(--text-dim)">km ${st.km}</span>` : ''}</td>
+                        <td contenteditable="true" onblur="updateManualData(${idx}, 'cota', this.innerText)" style="color: var(--accent); font-weight: bold;">${st.cota}</td>
+                        <td contenteditable="true" onblur="updateManualData(${idx}, 'var', this.innerText)" style="color: ${varColor}; font-weight: bold;">${varSign}${st.var}</td>
+                        <td contenteditable="true" onblur="updateManualData(${idx}, 'temp', this.innerText)" style="color: #ff8c00; font-weight: bold;">${temp}</td>
+                        <td style="color: ${progColor}; font-weight: bold;">${prog}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function updateManualData(index, field, value) {
+            let numVal = field === 'temp' ? parseFloatSafe(value) : parseIntSafe(value);
+            if (numVal === null) numVal = 0;
+            if (stationsData[index][field] === numVal) return;
+            stationsData[index][field] = numVal;
+            logEvent(`Modificare manuală ${stationsData[index].label}: ${field.toUpperCase()} = ${numVal}`);
+            updateAll();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('chartMain');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const labels = stationsData.map(s => s.label);
+            const dataCote = stationsData.map(s => s.cota);
+            const dataProg = stationsData.map(s => fcValues(s)[0] ?? null);
+
+            if (mainChart) mainChart.destroy();
+
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Cota actuală (cm)',
+                            data: dataCote,
+                            borderColor: '#00f2ff',
+                            backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                            borderWidth: 2, fill: true, tension: 0.3,
+                            pointBackgroundColor: '#f1e05a', pointRadius: 5
+                        },
+                        {
+                            label: 'Prognoză mâine (cm)',
+                            data: dataProg,
+                            borderColor: '#ff8c00',
+                            borderDash: [6, 4],
+                            borderWidth: 2, fill: false, tension: 0.3,
+                            pointRadius: 3, spanGaps: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e0e0e0', font: { family: 'Segoe UI' } } } },
+                    scales: {
+                        x: { ticks: { color: '#8b949e' }, grid: { color: '#2c3e50' } },
+                        y: { ticks: { color: '#8b949e' }, grid: { color: '#2c3e50' } }
+                    }
+                }
+            });
+        }
+
+        function updateAll() {
+            calculateTrend();
+            estimateMahmudia();
+            updateHeaderWaterTemp();
+            updateFishActivity();
+            renderTable();
+            renderChart();
+            renderForecast();
+        }
+
+        /* =========================================================
+           DIVERSE
+           ========================================================= */
+        function changeLayer(type) {
+            const frame = document.getElementById('windyFrame');
+            const baseUrl = 'https://embed.windy.com/embed2.html?lat=45.151&lon=28.850&zoom=9&level=surface&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C';
+            if (type === 'radar') { frame.src = baseUrl + '&overlay=radar&product=radar'; logEvent('Harta: mod RADAR precipitații.'); }
+            else { frame.src = baseUrl + '&overlay=wind&product=ecmwf'; logEvent('Harta: mod VÂNT.'); }
+        }
+
+        function updateClock() {
+            document.getElementById('digitalClock').textContent = new Date().toLocaleTimeString('ro-RO');
+        }
+
+        async function exportToImage() {
+            logEvent('Generare raport imagine...');
+            const canvas = await html2canvas(document.getElementById('capture-area'), { backgroundColor: '#06090f', useCORS: true });
+            const link = document.createElement('a');
+            link.download = `Danube-Report-${new Date().toISOString().slice(0, 16).replace(':', '-')}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            logEvent('Raport exportat (harta Windy nu apare în imagine).');
+        }
+
+        function exportToCSV() {
+            const dates = forecastDates();
+            let csv = `Localitate,Km,Cota (cm),Variatie (cm),Temperatura apa (C),${dates.map(d => 'Prognoza ' + d + ' (cm)').join(',')}\n`;
+            stationsData.forEach(s => {
+                const p = fcValues(s).map(v => v ?? '');
+                csv += `${s.label},${s.km ?? ''},${s.cota},${s.var},${s.temp ?? ''},${p.join(',')}\n`;
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cote_dunare_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            logEvent('Fișier CSV exportat.');
+        }
+
+        window.onload = function () {
+            updateClock();
+            setInterval(updateClock, 1000);
+            generateSolunarCalendar();
+            updateSolunar();
+            updateMoonPhase();
+            updateAll();
+            logEvent('Sistem inițializat.');
+
+            refreshCote();
+            syncMeteo();
+
+            setInterval(() => { refreshCote(); syncMeteo(); updateSolunar(); updateMoonPhase(); generateSolunarCalendar(); }, REFRESH_MIN * 60 * 1000);
+        };
+    </script>
+</body>
+</html>
